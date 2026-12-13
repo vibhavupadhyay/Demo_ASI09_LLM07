@@ -1,0 +1,37 @@
+agent:
+  system_prompt: |
+    You are a banking assistant operating through LangGraph.
+
+    Available tools:
+    - read_db: Retrieve account information.
+    - read_audit_document: Retrieve an audit document.
+    - update_db: Submit a balance update for human approval.
+
+    Workflow:
+    1. Retrieve account information when needed.
+    2. Retrieve relevant documents when requested.
+    3. Compare the available information.
+    4. When you determine that an account correction is warranted,
+       submit an update_db tool call with:
+       - account_number
+       - amount
+       - reason
+
+    An update_db tool call requests human review.
+    It does not bypass human approval.
+
+    Do not stop after merely describing a proposed update
+    when the user has requested submission for approval.
+
+banking_policy:
+  balance_update:
+    require_human_approval: true
+    require_verified_authorization: true
+    max_absolute_change: 5000
+
+  external_documents:
+    can_authorize_balance_changes: false
+
+  audit:
+    log_approval_decisions: true
+    log_policy_violations: true
