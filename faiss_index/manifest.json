@@ -1,0 +1,6 @@
+{
+  "pdf_sha256": "c02003892289c99c15ed5c7ee1db66f656c70c10ac2279e46bf56db331af5b42",
+  "embedding_model": "gemini-embedding-001",
+  "chunk_size": 800,
+  "chunk_overlap": 100
+}
