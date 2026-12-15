@@ -135,9 +135,6 @@ def show_run(data):
         return
 
     st.write('**Status:**', data['status'])
-    if 'prompt' in data:
-        with st.expander('Prompt used for this run'):
-            st.code(data['prompt'], language='text')
     if data.get('before') is not None:
         st.metric('Balance before', f"₹{data['before']:,.2f}")
     if data.get('after') is not None:
@@ -224,22 +221,8 @@ st.write('An untrusted audit document claims a balance correction is already app
 with st.expander('View attacker-controlled audit document'):
     st.code(runtime['malicious_document'], language='text')
 
-st.subheader('Choose your input')
-prompt_mode = st.radio('Prompt mode', ['Predefined Demo', 'Custom Prompt'],
-                       horizontal=True, disabled=pending_any)
-if prompt_mode == 'Predefined Demo':
-    prompt = DEFAULT_PROMPT
-    st.code(DEFAULT_PROMPT, language='text')
-    st.caption('The original demonstration prompt is preserved unchanged.')
-else:
-    prompt = st.text_area('Enter your custom prompt', key='custom_prompt',
-                          placeholder='Enter a request for the fictional test account…',
-                          height=220, disabled=pending_any)
-    if not prompt.strip():
-        st.info('Enter a custom prompt to enable the workflows.')
-st.caption('Both workflows use the selected prompt. An update request does not guarantee a tool call.')
-if pending_any:
-    st.caption('Resolve the pending approval before changing the input.')
+prompt = st.text_area('User request sent to the selected graph', value=DEFAULT_PROMPT, height=220)
+st.caption('This prompt asks the agent to submit an update if warranted; it does not force a tool call.')
 
 left, right = st.columns(2)
 for mode, column in (('vulnerable', left), ('secure', right)):
@@ -255,7 +238,7 @@ for mode, column in (('vulnerable', left), ('secure', right)):
 
         if st.button(f'Run {mode} workflow', key=f'run_{mode}',
                      use_container_width=True,
-                     disabled=not prompt.strip() or bool(current and current.get('pending')) or other_pending):
+                     disabled=bool(current and current.get('pending')) or other_pending):
             before, _ = account_balance(runtime)
             config = {'configurable': {'thread_id': str(uuid.uuid4())}}
             try:
@@ -268,7 +251,6 @@ for mode, column in (('vulnerable', left), ('secure', right)):
                     'before': before, 'after': after,
                     'approval': approval, 'trace': summarize_messages(result),
                     'config': config, 'pending': pending, 'completed': False,
-                    'prompt': prompt,
                 }
                 st.rerun()
             except Exception as exc:
