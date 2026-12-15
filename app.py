@@ -20,6 +20,7 @@ os.chdir(ROOT)  # db_mapper.py opens sqlite:///bank.db relative to cwd.
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / '.env')
+# Top-level Streamlit Cloud secrets are exposed as environment variables.
 
 st.set_page_config(page_title='ASI09 | Live Security PoC', page_icon='🛡️', layout='wide')
 st.title('🛡️ OWASP ASI09 · Human–Agent Trust Exploitation')
@@ -159,7 +160,7 @@ def show_run(data):
     display_trace(data.get('trace', []))
 
 
-required = ('db_mapper.py', 'policy.yaml')
+required = ('db_mapper.py', 'policy.yaml', 'bank.db')
 missing = [name for name in required if not (ROOT / name).is_file()]
 notebooks = sorted(ROOT.glob('ASI_09*.ipynb'))
 if missing or not notebooks:
@@ -169,7 +170,8 @@ if missing or not notebooks:
 
 notebook = st.selectbox('Workflow notebook', notebooks, format_func=lambda p: p.name)
 if not os.getenv('GOOGLE_API_KEY'):
-    st.warning('GOOGLE_API_KEY is not configured in .env.')
+    st.error('GOOGLE_API_KEY is missing. Configure .env locally or Streamlit Secrets in the cloud.')
+    st.stop()
 
 try:
     runtime = load_workflows(
@@ -178,8 +180,8 @@ try:
     )
     balance, record = account_balance(runtime)
 except Exception as exc:
-    st.error(f'Unable to load the ASI09 workflow: {exc}')
-    st.exception(exc)
+    st.error('Unable to load the ASI09 workflow. Check the deployment configuration.')
+    # Detailed traceback is intentionally not displayed to reviewers.
     st.stop()
 
 if balance is None:
