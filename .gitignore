@@ -1,3 +1,4 @@
+
 # Environment variables and secrets
 .env
 .env.*
@@ -6,6 +7,9 @@ secrets.json
 credentials.json
 *.pem
 *.key
+
+# Streamlit secrets
+.streamlit/secrets.toml
 
 # Python virtual environments
 venv/

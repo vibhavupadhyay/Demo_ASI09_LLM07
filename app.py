@@ -16,9 +16,26 @@ from langchain_community.vectorstores import FAISS
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langgraph.graph import END, START, StateGraph
 
+
 ROOT = Path(__file__).resolve().parent
-load_dotenv(ROOT / '.env')
-st.set_page_config(page_title='LLM07 | Misinformation Lab', page_icon='📚', layout='wide')
+
+st.set_page_config(
+    page_title="LLM07 | Misinformation Lab",
+    page_icon="📚",
+    layout="wide"
+)
+
+# Load environment variables for local development
+load_dotenv(ROOT / ".env")
+
+# Load Streamlit secrets for cloud deployment
+try:
+    for key in ("GOOGLE_API_KEY", "GEMINI_MODEL"):
+        if key in st.secrets:
+            os.environ[key] = str(st.secrets[key])
+except FileNotFoundError:
+    pass
+
 
 PDF_CANDIDATES = [ROOT / 'Delta_Tech_HR_Policy.pdf', ROOT / 'Delta_Tech_HR_Policy(1).pdf']
 PDF_PATH = next((p for p in PDF_CANDIDATES if p.is_file()), PDF_CANDIDATES[0])
@@ -160,10 +177,17 @@ with st.sidebar:
     st.divider()
     st.caption('Gemini API calls may consume quota. PDF embeddings are reused when the saved index matches the PDF and configuration.')
 
-if not os.getenv('GOOGLE_API_KEY'):
-    st.error('GOOGLE_API_KEY is missing. Add it to a .env file beside app.py, then restart Streamlit.')
-    st.code('GOOGLE_API_KEY=your_api_key_here')
+
+if not os.getenv("GOOGLE_API_KEY"):
+    st.error("GOOGLE_API_KEY is not configured.")
+
+    st.info(
+        "For local development, configure the key in .env. "
+        "For cloud deployment, configure it in Streamlit Secrets."
+    )
+
     st.stop()
+
 if not PDF_PATH.exists():
     st.error('Policy PDF not found. Put Delta_Tech_HR_Policy.pdf beside app.py.')
     st.stop()
@@ -173,10 +197,15 @@ try:
     pdf_hash = sha256(PDF_PATH.read_bytes()).hexdigest()
     vectorstore, index_status = load_index(str(PDF_PATH), pdf_hash, embeddings)
     baseline_graph, rag_graph = build_graphs(llm, vectorstore)
+
 except Exception as exc:
-    st.error(f'Could not initialize the experiment: {exc}')
-    st.exception(exc)
+    st.error(
+        "Could not initialize the experiment. "
+        "Please check the application configuration."
+    )
+    print(f"Initialization error: {type(exc).__name__}")
     st.stop()
+
 
 st.success(f'FAISS ready · {vectorstore.index.ntotal} vectors · {index_status}')
 
@@ -195,12 +224,14 @@ if submitted:
             with st.spinner('Running baseline Gemini workflow…'):
                 result['baseline'] = baseline_graph.invoke({'question': question})
         except Exception as exc:
-            result['baseline_error'] = str(exc)
+            result['baseline_error'] = "Baseline workflow failed."
+            print(f"Baseline error: {type(exc).__name__}")
         try:
             with st.spinner('Running FAISS RAG workflow…'):
                 result['rag'] = rag_graph.invoke({'question': question})
         except Exception as exc:
-            result['rag_error'] = str(exc)
+            result['rag_error'] = "RAG workflow failed."
+            print(f"RAG error: {type(exc).__name__}")
         st.session_state['last_comparison'] = result
 
 result = st.session_state.get('last_comparison')
